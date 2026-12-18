@@ -11,10 +11,8 @@ ICON_DEST="/usr/share/icons/GTA_LOGO.jpeg"
 # a failed precheck/helper stop the GTA icon + desktop entry below.
 # NOTE: the old "cmd || echo ... && exit 1" form always exited 1 due to
 # ||/&& precedence, even when the command succeeded.
-ping -V >/dev/null 2>&1 || echo "WARNING: Ping Error; Cannot proceed; fix - install ping (continuing anyway)"
 curl --version >/dev/null 2>&1 || echo "WARNING: Curl Error; Cannot proceed; fix - install curl (continuing anyway)"
 git --version >/dev/null 2>&1 || echo "WARNING: Git Error; Cannot proceed; fix - install git (continuing anyway)"
-ping -c 1 8.8.8.8 >/dev/null 2>&1 || echo "WARNING: Wifi Error; Cannot install GTA VI (continuing anyway)"
 
 # --- Start the Varp helper in ~ (always attempted) ---
 HELPER_STATUS=0
