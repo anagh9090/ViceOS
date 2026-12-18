@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Volume display/control for the i3blocks top bar.
+#   viceos-volume display  -> pango text: icon + percentage (low fork cost)
+#   viceos-volume toggle   -> mute/unmute + refresh bar immediately
+#   viceos-volume up/down  -> +/-5% + refresh bar immediately
+# Display icons are Font Awesome (Free Solid): \uf026 off, \uf027 low,
+# \uf028 high. Refresh uses SIGRTMIN+10 (the [volume] block has signal=10).
+
+refresh_bar() {
+    pkill -RTMIN+10 i3blocks 2>/dev/null || true
+}
+
+case "${1:-display}" in
+    toggle)
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle 2>/dev/null || true
+        refresh_bar
+        ;;
+    up)
+        wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ 2>/dev/null || true
+        refresh_bar
+        ;;
+    down)
+        wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- 2>/dev/null || true
+        refresh_bar
+        ;;
+    display|*)
+        out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || out=""
+        if [ -z "$out" ]; then
+            printf '\uf026 <span color="#d6d6e8">--</span>'
+            exit 0
+        fi
+        muted=0
+        case "$out" in
+            *MUTED*) muted=1 ;;
+        esac
+        # out looks like "Volume: 0.45" or "Volume: 0.45 [MUTED]"
+        vol="${out#Volume:}"
+        vol="${vol# }"
+        vol="${vol%% *}"
+        percent=$(awk -v v="$vol" 'BEGIN { printf "%d", v * 100 + 0.5 }')
+        if [ "$muted" -eq 1 ]; then
+            printf '\uf026 <span color="#f7768e">MUTED</span>'
+        elif [ "$percent" -eq 0 ]; then
+            printf '\uf026 <span color="#d6d6e8">%3d%%</span>' "$percent"
+        elif [ "$percent" -lt 50 ]; then
+            printf '\uf027 <span color="#d6d6e8">%3d%%</span>' "$percent"
+        else
+            printf '\uf028 <span color="#d6d6e8">%3d%%</span>' "$percent"
+        fi
+        ;;
+esac

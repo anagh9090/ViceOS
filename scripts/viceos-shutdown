@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+# Prevent stacking multiple confirmation popups if clicked twice
+if pgrep -f "zenity.*Shutdown ViceOS" >/dev/null 2>&1; then
+    exit 0
+fi
+
+if zenity --question \
+    --title="Shutdown ViceOS" \
+    --text="Do you want to shutdown?" \
+    --ok-label="Yes" \
+    --cancel-label="Cancel" \
+    --width=320 \
+    --height=130 2>/dev/null; then
+    systemctl poweroff
+fi

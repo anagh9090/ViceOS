@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+echo "=== PS5 Arch Memory & Swap ==="
+free -h
+echo ""
+echo "=== ZRAM Status ==="
+zramctl || true
+echo ""
+echo "=== Network & Bluetooth ==="
+nmcli device status || true
+bluetoothctl show 2>/dev/null | head -n 8 || true
+read -rp "Press Enter to close..."

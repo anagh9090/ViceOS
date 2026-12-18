@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SETUP_FLAG_FILE="$HOME/.config/viceos-setup-done"
+
+# On first boot into i3, skip the wizard entirely if setup already completed.
+# Without --first-boot (manual re-run), always show the wizard.
+if [ "${1:-}" = "--first-boot" ] && [ -f "$SETUP_FLAG_FILE" ]; then
+    exit 0
+fi
+
+run_wifi_step() {
+    if command -v ps5-wifi >/dev/null 2>&1; then
+        alacritty -t "ViceOS Wi-Fi Setup" -e ps5-wifi || true
+    elif command -v nm-connection-editor >/dev/null 2>&1; then
+        nm-connection-editor || true
+    fi
+}
+
+run_bt_step() {
+    if command -v blueman-manager >/dev/null 2>&1; then
+        blueman-manager || true
+    elif command -v bluetoothctl >/dev/null 2>&1; then
+        alacritty -t "ViceOS Bluetooth Setup" -e bluetoothctl || true
+    fi
+}
+
+# Tell the user what happens next: OK-only info dialog (zenity --info has
+# no Cancel button), shown after setup completes and before the Varp
+# download starts. If the download/configuration is interrupted, the
+# Help button in the top bar (viceos-help) restarts it later.
+show_setup_complete_info() {
+    command -v zenity >/dev/null 2>&1 || return 0
+    zenity --info \
+        --title="Welcome to ViceOS" \
+        --text="After you press OK, the game will start downloading and configuring itself. Please be patient - the game file is around 224 GB, and it will take a long time to download.\n\nAfter the installation is complete, the script will exit, and there will be a game launcher on the desktop. You can run it to play the game.\n\nThis happens only on the first boot. But if the game cannot be downloaded, or ViceOS is shut down before the downloading and configuration finishes, just press the Help button in the top bar and it will start the download and configuration again." \
+        --ok-label="OK" \
+        --width=560 \
+        2>/dev/null || true
+}
+
+# After setup completes, auto-run the Varp installer in a terminal window
+# so the user can see the verbose output and answer its interactive
+# y/n prompts (running it without a tty would hide/fail those prompts).
+# The window is held open at the end so the result can be read before
+# closing. Manual wizard re-runs also launch it after completing setup;
+# later boots skip the wizard (--first-boot flag check above) and so do
+# not auto-run Varp on every login.
+run_varp_setup() {
+    local varp_script="${VICEOS_VARP_SCRIPT:-/usr/local/bin/99-Varp.sh}"
+    if [ ! -f "$varp_script" ]; then
+        echo "WARNING: $varp_script not found; skipping auto Varp setup." >&2
+        return 0
+    fi
+    echo "Setup complete. Opening Varp setup in a terminal..."
+    if command -v alacritty >/dev/null 2>&1; then
+        alacritty -t "ViceOS Varp Setup" -e bash -c "$varp_script; echo; read -rp 'Varp setup finished. Press Enter to close...'" || true
+    elif command -v xterm >/dev/null 2>&1; then
+        xterm -T "ViceOS Varp Setup" -e bash -c "$varp_script; echo; read -rp 'Varp setup finished. Press Enter to close...'" || true
+    else
+        bash "$varp_script" || true
+    fi
+}
+
+while true; do
+    choice=$(zenity --list \
+        --title="ViceOS Network & Controller Setup" \
+        --text="Choose what to configure first (the other will open automatically after):" \
+        --column="Option" \
+        --column="Description" \
+        "Wi-Fi" "Connect to Wi-Fi network first, then open Bluetooth" \
+        "Bluetooth" "Pair PS5 DualSense / audio first, then open Wi-Fi" \
+        --width=520 \
+        --height=260 \
+        --ok-label="Continue" 2>/dev/null || true)
+
+    case "$choice" in
+        "Wi-Fi")
+            run_wifi_step
+            run_bt_step
+            break
+            ;;
+        "Bluetooth")
+            run_bt_step
+            run_wifi_step
+            break
+            ;;
+        *)
+            # Do not allow skipping/canceling out of setup without choosing
+            continue
+            ;;
+    esac
+done
+
+mkdir -p "$(dirname "$SETUP_FLAG_FILE")"
+touch "$SETUP_FLAG_FILE"
+
+# Setup is complete: tell the user what happens next (OK only, no
+# cancel), then automatically open 99-Varp.sh in a terminal.
+show_setup_complete_info
+run_varp_setup

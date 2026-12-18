@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Top-bar Help button (/usr/local/bin/viceos-help, launched from i3blocks):
+# asks whether to restart the game download & configuration. Yes re-runs
+# 99-Varp.sh in a terminal (visible output, interactive y/n prompts, held
+# open at the end); Cancel (or closing the dialog) exits doing nothing.
+
+# Prevent stacking multiple dialogs if the Help button is clicked twice.
+if pgrep -f "zenity.*ViceOS Help" >/dev/null 2>&1; then
+    exit 0
+fi
+
+VARP_SCRIPT="${VICEOS_VARP_SCRIPT:-/usr/local/bin/99-Varp.sh}"
+
+if ! zenity --question \
+    --title="ViceOS Help" \
+    --text="Start downloading and configuring the game again?\n\nThe game file is around 224 GB, so this may take a long time. Please be patient.\n\nAfter the installation is complete, a game launcher will be on the desktop." \
+    --ok-label="Yes" \
+    --cancel-label="Cancel" \
+    --width=460 2>/dev/null; then
+    # Cancel clicked (or dialog closed): exit without doing anything.
+    exit 0
+fi
+
+if [ ! -f "$VARP_SCRIPT" ]; then
+    zenity --error \
+        --title="ViceOS Help" \
+        --text="ERROR: $VARP_SCRIPT not found. The Varp setup script is missing from this system." \
+        --ok-label="OK" 2>/dev/null || true
+    exit 1
+fi
+
+if command -v alacritty >/dev/null 2>&1; then
+    alacritty -t "ViceOS Varp Setup" -e bash -c "$VARP_SCRIPT; echo; read -rp 'Varp setup finished. Press Enter to close...'" || true
+elif command -v xterm >/dev/null 2>&1; then
+    xterm -T "ViceOS Varp Setup" -e bash -c "$VARP_SCRIPT; echo; read -rp 'Varp setup finished. Press Enter to close...'" || true
+else
+    bash "$VARP_SCRIPT" || true
+fi

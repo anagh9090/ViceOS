@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+nmcli device wifi rescan 2>/dev/null || true
+nmcli device wifi list
+read -rp "Enter SSID: " ssid
+read -rsp "Enter Password: " pass
+echo ""
+nmcli device wifi connect "$ssid" password "$pass"

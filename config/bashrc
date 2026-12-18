@@ -1,0 +1,11 @@
+# ViceOS interactive shell QoL (installed as /home/vice/.bashrc)
+alias ll='ls -l --color=auto'
+alias la='ls -la --color=auto'
+alias gs='git status'
+alias update='yay -Syu'
+alias viceos-update='yay -Syu'
+
+export EDITOR=nano
+
+# Pink ViceOS prompt: user@host:path$
+PS1='\[\e[38;2;255;105;180m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
